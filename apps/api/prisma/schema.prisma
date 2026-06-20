@@ -1,0 +1,348 @@
+// Prisma schema — multi-tenant outbound voice campaign platform
+// Source of truth for the data model. Update PRD.md and packages/shared types when changing.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Auth & tenancy ----------
+
+enum GlobalRole {
+  super_admin
+  none
+}
+
+enum ClientRole {
+  client_admin
+  operator
+  viewer
+}
+
+model User {
+  id            String       @id @default(cuid())
+  email         String       @unique
+  name          String
+  passwordHash  String
+  globalRole    GlobalRole   @default(none)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  clientUsers   ClientUser[]
+  auditLogs     AuditLog[]
+}
+
+model Client {
+  id                String              @id @default(cuid())
+  name              String
+  slug              String              @unique
+  telephonyProvider TelephonyProvider   @default(plivo)
+  logoUrl           String?
+  contactEmail      String?
+  contactPhone      String?
+  defaultVoice      String?             // e.g. "Aditi" (Plivo Hindi voice)
+  defaultCallerId   String?             // E.164
+  archivedAt        DateTime?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  campaigns         Campaign[]
+  users             ClientUser[]
+  suppression       SuppressionEntry[]
+  auditLogs         AuditLog[]
+}
+
+model ClientUser {
+  id        String     @id @default(cuid())
+  clientId  String
+  userId    String
+  role      ClientRole
+  createdAt DateTime   @default(now())
+
+  client    Client     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([clientId, userId])
+  @@index([userId])
+}
+
+// ---------- Campaigns ----------
+
+enum CampaignStatus {
+  draft
+  ready
+  running
+  paused
+  completed
+  archived
+}
+
+enum TelephonyProvider {
+  plivo
+  twilio
+}
+
+enum CampaignCallMode {
+  recorded_ivr
+  live_ai
+}
+
+model Campaign {
+  id              String           @id @default(cuid())
+  clientId        String
+  name            String
+  purpose         String?
+  status          CampaignStatus   @default(draft)
+  callMode        CampaignCallMode @default(recorded_ivr)
+  scriptText      String?
+  audioUrl        String?
+  aiSystemPrompt  String?
+  aiMaxDurationSec Int            @default(300)
+  aiEndPhrase     String?
+  voice           String?          // Plivo voice id (retry/thank-you TTS)
+  // OpenAI script audio: { voice, speed, tone, instructions? }
+  ttsSettings     Json             @default("{}")
+  // { press_1: { scriptText, audioUrl }, press_2: { ... }, no_response?: { ... }, invalid?: { ... } }
+  dtmfFollowUpMessages Json        @default("{}")
+  language        String           @default("hi-IN")
+  // Map: { "press_1": "automation_rule_id", "press_2": "...", "no_response": "..." }
+  dtmfActionMap   Json             @default("{}")
+  // { "maxAttempts": 3, "retryDelaySec": 1800, "retryOn": ["busy","no_answer","failed"] }
+  retryPolicy     Json             @default("{}")
+  // { "start": "09:00", "end": "20:00", "tz": "Asia/Kolkata", "days": ["mon","tue","wed","thu","fri","sat"] }
+  quietHours      Json             @default("{}")
+  concurrency     Int              @default(10)
+  record          Boolean          @default(true)
+  amd             Boolean          @default(false)
+  allowDuplicate  Boolean          @default(false)
+  telephonyProvider TelephonyProvider @default(plivo)
+  createdById     String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  client          Client           @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  contacts        Contact[]
+  callAttempts    CallAttempt[]
+  automationRules AutomationRule[]
+
+  @@index([clientId, status])
+}
+
+// ---------- Contacts ----------
+
+enum ContactStatus {
+  pending
+  queued
+  in_progress
+  done
+  failed
+  suppressed
+}
+
+model Contact {
+  id           String        @id @default(cuid())
+  campaignId   String
+  name         String?
+  phoneE164    String
+  tag          String?
+  city         String?
+  source       String?
+  custom       Json?
+  dedupeHash   String        // sha256(campaignId + phoneE164)
+  status       ContactStatus @default(pending)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  campaign     Campaign      @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  callAttempts CallAttempt[]
+
+  @@unique([dedupeHash])
+  @@index([campaignId, status])
+}
+
+// ---------- Call attempts ----------
+
+enum CallStatus {
+  queued
+  dialing
+  ringing
+  in_progress
+  completed
+  busy
+  no_answer
+  failed
+  cancelled
+}
+
+enum DtmfKey {
+  none
+  one
+  two
+  invalid
+}
+
+model CallAttempt {
+  id              String              @id @default(cuid())
+  contactId       String?
+  campaignId      String
+  provider        TelephonyProvider   @default(plivo)
+  providerCallId  String?
+  plivoCallUuid   String?             @unique
+  startedAt       DateTime?
+  endedAt         DateTime?
+  durationSec     Int?
+  status          CallStatus          @default(queued)
+  hangupCause     String?
+  dtmfKey         DtmfKey             @default(none)
+  retryCount      Int                 @default(0)
+  costEstimate    Decimal?            @db.Decimal(10, 4)
+  isTestCall      Boolean             @default(false)
+  transcript      Json?
+  notes           String?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  campaign        Campaign            @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  contact         Contact?            @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  events          CallEvent[]
+  recording       Recording?
+  triggers        AutomationTrigger[]
+
+  @@index([campaignId, status])
+  @@index([contactId])
+  @@index([provider, providerCallId])
+}
+
+enum CallEventKind {
+  initiated
+  ringing
+  answered
+  dtmf
+  hangup
+  recording_ready
+  amd_result
+  error
+}
+
+model CallEvent {
+  id            String        @id @default(cuid())
+  callAttemptId String
+  kind          CallEventKind
+  payload       Json
+  receivedAt    DateTime      @default(now())
+
+  callAttempt   CallAttempt   @relation(fields: [callAttemptId], references: [id], onDelete: Cascade)
+
+  @@index([callAttemptId, kind])
+}
+
+model Recording {
+  id            String      @id @default(cuid())
+  callAttemptId String      @unique
+  providerUrl   String
+  storageKey    String?     // S3/MinIO key after we copy from provider
+  durationSec   Int?
+  sizeBytes     Int?
+  expiresAt     DateTime?
+  createdAt     DateTime    @default(now())
+
+  callAttempt   CallAttempt @relation(fields: [callAttemptId], references: [id], onDelete: Cascade)
+}
+
+// ---------- Automations ----------
+
+enum AutomationTrigger_t {
+  press_1
+  press_2
+  no_response
+  failed
+  answered
+}
+
+enum AutomationActionType {
+  whatsapp
+  sms
+  email
+  webhook
+  save_response
+  callback_task
+  crm_update
+}
+
+model AutomationRule {
+  id          String                @id @default(cuid())
+  campaignId  String
+  trigger     AutomationTrigger_t
+  actionType  AutomationActionType
+  config      Json                  // provider-specific (template id, webhook URL, etc.)
+  enabled     Boolean               @default(true)
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+
+  campaign    Campaign              @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  triggers    AutomationTrigger[]
+
+  @@index([campaignId, trigger])
+}
+
+enum AutomationStatus {
+  pending
+  dispatched
+  failed
+  skipped_duplicate
+}
+
+model AutomationTrigger {
+  id                  String           @id @default(cuid())
+  callAttemptId       String
+  automationRuleId    String
+  status              AutomationStatus @default(pending)
+  provider            String?
+  providerMessageId   String?
+  response            Json?
+  dedupeKey           String           @unique   // e.g. `${callAttemptId}:${automationRuleId}`
+  dispatchedAt        DateTime?
+  createdAt           DateTime         @default(now())
+
+  callAttempt         CallAttempt      @relation(fields: [callAttemptId], references: [id], onDelete: Cascade)
+  automationRule      AutomationRule   @relation(fields: [automationRuleId], references: [id], onDelete: Cascade)
+
+  @@index([callAttemptId])
+}
+
+// ---------- Suppression list ----------
+
+model SuppressionEntry {
+  id         String   @id @default(cuid())
+  clientId   String
+  phoneE164  String
+  reason     String?
+  addedBy    String?
+  addedAt    DateTime @default(now())
+
+  client     Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([clientId, phoneE164])
+}
+
+// ---------- Audit ----------
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  actorUserId  String?
+  clientId     String?
+  entity       String
+  entityId     String
+  action       String
+  before       Json?
+  after        Json?
+  at           DateTime @default(now())
+
+  actor        User?    @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  client       Client?  @relation(fields: [clientId], references: [id], onDelete: SetNull)
+
+  @@index([clientId, entity])
+}

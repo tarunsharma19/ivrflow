@@ -1,0 +1,3 @@
+ALTER TABLE "Campaign" ADD COLUMN "aiSystemPrompt" TEXT;
+ALTER TABLE "Campaign" ADD COLUMN "aiMaxDurationSec" INTEGER NOT NULL DEFAULT 300;
+ALTER TABLE "Campaign" ADD COLUMN "aiEndPhrase" TEXT;
