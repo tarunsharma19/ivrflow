@@ -2,12 +2,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
-import type { Client, Campaign, TtsSettings } from '@call-agent/shared';
+import type { Client, Campaign, TtsSettings } from '@ivrflow/shared';
 import {
   DEFAULT_TTS_SETTINGS,
   OPENAI_TTS_VOICES,
   TTS_TONE_PRESETS,
-} from '@call-agent/shared';
+} from '@ivrflow/shared';
 
 type CampaignsResponse = { campaigns: (Campaign & { _count: { contacts: number } })[] };
 type ClientsResponse = { clients: Client[] };

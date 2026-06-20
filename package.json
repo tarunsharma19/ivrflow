@@ -1,8 +1,24 @@
 {
-  "name": "call-agent",
+  "name": "ivrflow",
   "version": "0.1.0",
-  "private": true,
-  "description": "Multi-client outbound voice campaign platform (Plivo, Hindi IVR).",
+  "description": "Open-source outbound IVR campaign platform (Plivo/Twilio, DTMF, WhatsApp/SMS automations).",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tarunsharma19/ivrflow.git"
+  },
+  "keywords": [
+    "ivr",
+    "outbound-calls",
+    "voice-campaigns",
+    "plivo",
+    "twilio",
+    "whatsapp-automation",
+    "dtmf",
+    "hindi",
+    "india",
+    "typescript"
+  ],
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -14,6 +30,7 @@
     "build": "npm --workspaces --if-present run build",
     "lint": "npm --workspaces --if-present run lint",
     "test": "npm --workspaces --if-present run test",
+    "typecheck": "npm --workspaces --if-present run build",
     "db:migrate": "npm --workspace apps/api run db:migrate",
     "db:seed": "npm --workspace apps/api run db:seed",
     "docker:up": "docker compose up -d",

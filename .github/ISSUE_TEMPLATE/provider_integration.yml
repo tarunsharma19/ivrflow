@@ -1,0 +1,42 @@
+name: Provider integration
+description: Add or improve a telephony, WhatsApp, or SMS provider
+title: "[Provider]: "
+labels: ["provider", "help wanted"]
+body:
+  - type: dropdown
+    id: provider_type
+    attributes:
+      label: Provider type
+      options:
+        - Telephony (voice)
+        - WhatsApp BSP
+        - SMS gateway
+        - Object storage
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: provider_name
+    attributes:
+      label: Provider name
+      placeholder: e.g. Exotel, Knowlarity, Gupshup
+    validations:
+      required: true
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Why is this provider important?
+      description: Market, region, or customer need.
+    validations:
+      required: true
+  - type: textarea
+    id: api_notes
+    attributes:
+      label: API / docs links
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Contribution
+      options:
+        - label: I am willing to open a PR for this integration
+        - label: I can help test with a sandbox account

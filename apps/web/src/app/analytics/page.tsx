@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
-import type { Campaign, CampaignAnalytics, CallStatus, DtmfKey } from '@call-agent/shared';
+import type { Campaign, CampaignAnalytics, CallStatus, DtmfKey } from '@ivrflow/shared';
 
 const STATUS_COLORS: Record<string, string> = {
   completed: '#22c55e',

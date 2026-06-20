@@ -13,8 +13,8 @@
     "noUncheckedIndexedAccess": true,
     "baseUrl": ".",
     "paths": {
-      "@call-agent/shared": ["packages/shared/src"],
-      "@call-agent/shared/*": ["packages/shared/src/*"]
+      "@ivrflow/shared": ["packages/shared/src"],
+      "@ivrflow/shared/*": ["packages/shared/src/*"]
     }
   }
 }

@@ -10,6 +10,7 @@ import { prisma } from '../lib/prisma.js';
 import { outboundQueue } from '../lib/queues.js';
 import { HttpError } from '../lib/error-handler.js';
 import { logger } from '../lib/logger.js';
+import { maskPhoneE164 } from '../lib/phone.js';
 import { getObjectStream } from '../lib/storage.js';
 import { asTelephonyProvider, placeOutboundCall } from '../lib/telephony.js';
 
@@ -373,7 +374,10 @@ campaignsRouter.post('/:id/test-call', async (req, res) => {
     },
   });
 
-  logger.info({ callAttemptId: callAttempt.id, phoneE164, provider, providerCallId: result.providerCallId }, 'test call placed');
+  logger.info(
+    { callAttemptId: callAttempt.id, phone: maskPhoneE164(phoneE164), provider, providerCallId: result.providerCallId },
+    'test call placed',
+  );
   res.json({
     callAttemptId: callAttempt.id,
     provider,

@@ -11,9 +11,9 @@ export default function Home() {
   return (
     <main className="space-y-8">
       <header>
-        <h1 className="text-3xl font-semibold">Call Agent</h1>
+        <h1 className="text-3xl font-semibold">IVRFlow</h1>
         <p className="text-slate-600">
-          Multi-client outbound voice campaign platform powered by Plivo.
+          Open-source outbound IVR campaigns: upload contacts, place calls, capture DTMF, automate follow-ups.
         </p>
       </header>
 

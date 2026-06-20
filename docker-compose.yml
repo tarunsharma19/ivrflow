@@ -3,9 +3,9 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: callagent
-      POSTGRES_PASSWORD: callagent
-      POSTGRES_DB: callagent
+      POSTGRES_USER: ivrflow
+      POSTGRES_PASSWORD: ivrflow
+      POSTGRES_DB: ivrflow
     ports:
       - "5432:5432"
     volumes:
@@ -37,7 +37,7 @@ services:
     entrypoint: >
       /bin/sh -c "
       until mc alias set local http://minio:9000 minio minio12345 2>/dev/null; do sleep 1; done;
-      mc mb --ignore-existing local/call-agent-recordings;
+      mc mb --ignore-existing local/ivrflow-recordings;
       exit 0;
       "
 

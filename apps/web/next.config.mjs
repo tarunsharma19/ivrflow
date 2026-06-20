@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  transpilePackages: ['@call-agent/shared'],
+  transpilePackages: ['@ivrflow/shared'],
   async rewrites() {
     return [
       {

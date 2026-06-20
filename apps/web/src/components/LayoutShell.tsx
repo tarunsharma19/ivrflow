@@ -46,7 +46,7 @@ export default function LayoutShell({ children }: { children: React.ReactNode })
           <div className="flex h-14 items-center justify-between">
             <div className="flex items-center gap-6">
               <Link href="/" className="text-lg font-bold text-brand-600">
-                Call Agent
+                IVRFlow
               </Link>
               <div className="flex gap-1 text-sm">
                 {navLinks.map(({ href, label }) => (

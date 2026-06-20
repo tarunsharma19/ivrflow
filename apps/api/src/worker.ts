@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { Worker } from 'bullmq';
 import { logger } from './lib/logger.js';
+import { maskPhoneE164 } from './lib/phone.js';
 import { prisma } from './lib/prisma.js';
 import { ensurePlivo } from './lib/plivo.js';
 import { asTelephonyProvider, placeOutboundCall } from './lib/telephony.js';
@@ -107,7 +108,7 @@ new Worker(
         kind: 'initiated',
         payload: {
           contactId,
-          phoneE164: contact.phoneE164,
+          phone: maskPhoneE164(contact.phoneE164),
           retryCount,
           campaignId,
         },
@@ -116,10 +117,9 @@ new Worker(
 
     const provider = asTelephonyProvider(campaign.telephonyProvider);
     const base = process.env.PUBLIC_BASE_URL ?? '';
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const client = campaign.client as any;
+    const clientDefaultCallerId = campaign.client?.defaultCallerId;
     const callerId: string =
-      client?.defaultCallerId ??
+      clientDefaultCallerId ??
       (provider === 'twilio' ? process.env.TWILIO_CALLER_ID : process.env.PLIVO_CALLER_ID) ??
       '';
     if (!callerId) throw new Error(`missing_${provider}_caller_id`);
@@ -150,7 +150,7 @@ new Worker(
           payload: {
             provider,
             providerCallId: result.providerCallId,
-            to: contact.phoneE164,
+            to: maskPhoneE164(contact.phoneE164),
           },
         },
       });

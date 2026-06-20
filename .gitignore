@@ -42,3 +42,8 @@ tmp/
 # uploads / recordings (local dev)
 uploads/
 recordings/
+
+# local-only / meta (not for public repo)
+CLAUDE.md
+.github/STARTER_ISSUES.md
+docs/

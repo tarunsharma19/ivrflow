@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
-import type { CallAttempt, Campaign, DtmfKey, CallStatus } from '@call-agent/shared';
+import type { CallAttempt, Campaign, DtmfKey, CallStatus } from '@ivrflow/shared';
 
 type CallsResponse = {
   items: (CallAttempt & {

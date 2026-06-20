@@ -1,0 +1,8 @@
+name: Config
+contact_links:
+  - name: Questions & ideas
+    url: https://github.com/tarunsharma19/ivrflow/discussions
+    about: Ask questions, share demos, and discuss integrations
+  - name: Security report
+    url: https://github.com/tarunsharma19/ivrflow/security/policy
+    about: Report a vulnerability privately

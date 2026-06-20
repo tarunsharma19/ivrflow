@@ -9,10 +9,10 @@ async function main() {
     const superPass = await bcrypt.hash('changeme-super', 10);
     const clientPass = await bcrypt.hash('changeme-client', 10);
     const superAdmin = await prisma.user.upsert({
-        where: { email: 'admin@callagent.local' },
+        where: { email: 'admin@ivrflow.local' },
         update: {},
         create: {
-            email: 'admin@callagent.local',
+            email: 'admin@ivrflow.local',
             name: 'Super Admin',
             passwordHash: superPass,
             globalRole: GlobalRole.super_admin,
@@ -67,7 +67,7 @@ async function main() {
     // eslint-disable-next-line no-console
     console.log('Seed complete.');
     // eslint-disable-next-line no-console
-    console.log('Super admin: admin@callagent.local / changeme-super');
+    console.log('Super admin: admin@ivrflow.local / changeme-super');
     // eslint-disable-next-line no-console
     console.log('Client admin: admin@abcrealty.local / changeme-client');
     // eslint-disable-next-line no-console

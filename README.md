@@ -1,104 +1,178 @@
-# Call Agent
+# IVRFlow
 
-Multi-client outbound voice campaign platform. Upload contacts, run automated Hindi IVR calls through Plivo, capture DTMF (1/2) responses, record calls, and trigger WhatsApp / SMS / webhook follow-ups per response. See `PRD.md` for the full product spec.
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Node.js 20+](https://img.shields.io/badge/node-%3E%3D20-brightgreen)](package.json)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-blue)](tsconfig.base.json)
 
-## Stack
+**Open-source outbound IVR campaign platform for customer engagement at scale.**
 
-- **API:** Node.js 20, Express, TypeScript, Prisma, Postgres, Redis (BullMQ).
-- **Web:** Next.js 14 (App Router), Tailwind, TanStack Query.
-- **Telephony:** Plivo Voice API + Plivo SMS.
-- **WhatsApp:** Meta Cloud API (default) or Gupshup/Wati (configurable).
-- **Storage:** S3-compatible (MinIO locally).
-- **Infra:** docker-compose for local dev (Postgres, Redis, MinIO, api, worker, web).
+Upload contacts, run automated voice calls through Plivo or Twilio, capture DTMF (`1` / `2`), record calls, and trigger WhatsApp / SMS / webhook follow-ups — with a multi-tenant dashboard and analytics.
+
+> **Status: Alpha / developer preview** — core flows work; production hardening and compliance tooling are active contribution areas. See [ROADMAP.md](ROADMAP.md).
+
+If this project saves you time, **[give it a star](https://github.com/tarunsharma19/ivrflow)** — it helps other teams discover open-source IVR infrastructure.
+
+## Why IVRFlow?
+
+Outbound voice campaigns are often expensive, opaque, and hard to automate compliantly. IVRFlow gives you:
+
+- **Self-hosted control** — your data, your telephony accounts, your automations
+- **Provider flexibility** — Plivo or Twilio, with configurable scripts and voices
+- **DTMF-driven workflows** — capture `1` / `2`, then fire WhatsApp, SMS, or webhooks
+- **Multi-tenant** — one platform, many clients, role-based access
+- **Regional defaults** — E.164 phone normalization, quiet hours, suppression lists (India-ready out of the box)
+
+## Features
+
+| Capability | Status |
+|------------|--------|
+| Multi-client dashboard | Built |
+| Campaign wizard (recorded IVR) | Built |
+| Contact CSV/XLSX upload + dedupe | Built |
+| Outbound calls (Plivo / Twilio) | Built |
+| DTMF capture + follow-up audio | Built |
+| WhatsApp / SMS / webhook automations | Built |
+| Call recordings → S3/MinIO | Partial |
+| Analytics + exports | Partial |
+| OpenAI TTS script audio | Built |
+| Live AI voice mode | Experimental |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Dashboard[Next.js Dashboard] --> API[Express API]
+  API --> Database[(Postgres)]
+  API --> Queue[(Redis BullMQ)]
+  Worker[Worker] --> Queue
+  Worker --> Telephony[Plivo or Twilio]
+  Telephony --> Webhooks[Webhook Routes]
+  Webhooks --> API
+  Worker --> Automations[WhatsApp SMS Webhooks]
+  API --> Storage[S3 or MinIO]
+```
+
+Details: [ARCHITECTURE.md](ARCHITECTURE.md)
+
+## Quickstart
+
+### Prerequisites
+
+- Node.js 20+
+- Docker (for Postgres, Redis, MinIO)
+- Optional for real calls: Plivo or Twilio account, WhatsApp BSP credentials
+
+### 1. Clone and install
+
+```bash
+git clone https://github.com/tarunsharma19/ivrflow.git
+cd ivrflow
+npm install
+```
+
+### 2. Start infrastructure
+
+```bash
+npm run docker:up
+```
+
+### 3. Configure environment
+
+```bash
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env
+```
+
+### 4. Migrate and seed
+
+```bash
+npm run db:migrate
+npm run db:seed
+```
+
+### 5. Run the stack
+
+```bash
+# Terminal 1 — API + web
+npm run dev
+
+# Terminal 2 — background worker
+npm --workspace apps/api run worker
+```
+
+- API: http://localhost:4000
+- Dashboard: http://localhost:3000
+
+**Seed credentials**
+
+| Role | Email | Password |
+|------|-------|----------|
+| Super admin | `admin@ivrflow.local` | `changeme-super` |
+| Client admin | `admin@abcrealty.local` | `changeme-client` |
+
+### 6. Expose webhooks (required for live calls)
+
+Telephony providers post webhooks to your API over the public internet:
+
+```bash
+ngrok http 4000
+# Set PUBLIC_BASE_URL=https://your-tunnel.ngrok.io in apps/api/.env and restart the API
+```
+
+## Provider setup
+
+| Provider | Required env vars | Notes |
+|----------|-------------------|-------|
+| **Plivo** | `PLIVO_AUTH_ID`, `PLIVO_AUTH_TOKEN`, `PLIVO_CALLER_ID` | Default telephony provider |
+| **Twilio** | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_CALLER_ID` | Set per client or campaign |
+| **WhatsApp** | `META_WA_PHONE_NUMBER_ID`, `META_WA_ACCESS_TOKEN` | Template messages required for promos |
+| **OpenAI TTS** | `OPENAI_API_KEY` | Optional; generates campaign script audio |
+| **Storage** | `S3_*` vars | MinIO bundled for local dev |
+
+See [apps/api/.env.example](apps/api/.env.example) for the full list (required vs optional).
+
+## Compliance
+
+IVRFlow includes building blocks — **you are responsible for lawful use** in your region:
+
+- Obtain **consent** before outbound promotional calls
+- Maintain **suppression / do-not-call lists** per client
+- Respect **quiet hours** per campaign (configurable timezone)
+- Follow local SMS and messaging regulations (e.g. DLT templates in India, WhatsApp template approval)
+
+Read [ROADMAP.md](ROADMAP.md) for planned compliance tooling. Contributions welcome.
 
 ## Repo layout
 
 ```
-call agent/
-├── PRD.md                       Product spec (read this first)
-├── CLAUDE.md                    Instructions for Claude Code
-├── docker-compose.yml
-├── package.json                 npm workspaces root
-├── apps/
-│   ├── api/                     Express + Prisma backend
-│   │   ├── prisma/schema.prisma Source of truth for the data model
-│   │   ├── src/
-│   │   │   ├── index.ts         HTTP entry
-│   │   │   ├── worker.ts        BullMQ workers
-│   │   │   ├── lib/             auth, prisma, plivo, logger, error-handler
-│   │   │   └── routes/          auth, clients, campaigns, contacts, calls, analytics, webhooks
-│   │   └── .env.example
-│   └── web/                     Next.js dashboard
-│       └── src/app/             clients, campaigns, calls, analytics pages
-└── packages/
-    └── shared/                  Shared TS types (Client, Campaign, CallAttempt, …)
+ivrflow/
+├── apps/api/              Express + Prisma API, BullMQ workers, webhooks
+├── apps/web/              Next.js dashboard
+├── packages/shared/       Shared TypeScript types
+├── PRD.md                 Product spec
+├── ARCHITECTURE.md        System design
+├── ROADMAP.md             What's built vs planned
+└── CONTRIBUTING.md        How to contribute
 ```
 
-## Local setup
+## Contributing
 
-```bash
-# 1. install deps (workspaces)
-npm install
+We welcome PRs for telephony providers, WhatsApp BSPs, analytics, compliance docs, UI polish, and deployment recipes.
 
-# 2. start Postgres + Redis + MinIO
-npm run docker:up
+1. Read [CONTRIBUTING.md](CONTRIBUTING.md)
+2. Pick a [`good first issue`](https://github.com/tarunsharma19/ivrflow/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or open a Discussion
+3. Fork, branch, test (`npm run lint && npm run build && npm run test`), and open a PR
 
-# 3. copy env templates
-cp apps/api/.env.example apps/api/.env
-cp apps/web/.env.example apps/web/.env
+**Areas we need help:** Plivo/Twilio hardening, regional compliance docs, analytics charts, RBAC audit, Gupshup/Wati adapters, deployment guides.
 
-# 4. migrate + seed the database
-npm --workspace apps/api run db:migrate
-npm --workspace apps/api run db:seed
+## Security
 
-# 5. run api + web together
-npm run dev
-# api → http://localhost:4000   web → http://localhost:3000
+Report vulnerabilities privately — see [SECURITY.md](SECURITY.md).
 
-# 6. (separate terminal) start the background worker
-npm --workspace apps/api run worker
-```
+## License
 
-Seed credentials:
+[MIT](LICENSE) — use freely, attribution appreciated.
 
-- Super admin: `admin@callagent.local` / `changeme-super`
-- Client admin: `admin@abcrealty.local` / `changeme-client`
+---
 
-## Exposing webhooks in dev
-
-Plivo posts webhooks to `PUBLIC_BASE_URL` over the public internet. In local dev use ngrok or cloudflared:
-
-```bash
-ngrok http 4000
-# copy https URL → set PUBLIC_BASE_URL in apps/api/.env → restart the api
-```
-
-## What's built vs. TODO
-
-This scaffold contains:
-
-- Complete Prisma data model (multi-tenant) and seed.
-- Auth (`POST /api/v1/auth/login`) + JWT middleware.
-- Client CRUD (list, create, get, patch).
-- Campaign CRUD + analytics stubs.
-- Plivo webhook handlers for `answer`, `dtmf`, `hangup`, `recording`, `fallback` with XML responses for Hindi TTS + 1/2 DTMF capture.
-- BullMQ queues (`outbound-call`, `automation`, `retry`) — worker handlers are stubs marked `TODO(claude-code)`.
-- Next.js dashboard skeleton (clients / campaigns / calls / analytics pages).
-- docker-compose for Postgres / Redis / MinIO / api / worker / web.
-
-Search for `TODO(claude-code)` to find every spot that still needs implementation.
-
-## Required external services
-
-You will need to obtain credentials for these before you can place a real call:
-
-1. **Plivo** — Voice + SMS account, a verified caller ID, AUTH_ID and AUTH_TOKEN.
-2. **WhatsApp BSP** — Meta Cloud API access token + phone number ID, OR Gupshup/Wati API key.
-3. **Object storage** — MinIO bundled for local dev; AWS S3 / Cloudflare R2 for prod.
-4. **Public webhook URL** — ngrok in dev, a real domain in prod.
-
-See `apps/api/.env.example` for the full list.
-
-## Next steps for Claude Code
-
-Open `CLAUDE.md` — it contains the implementation order, conventions, and the exact prompts to give Claude Code.
+**Star the repo** if you want more open-source voice-campaign tooling.

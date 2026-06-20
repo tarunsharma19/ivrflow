@@ -4,8 +4,8 @@ import Providers from './providers';
 import LayoutShell from '../components/LayoutShell';
 
 export const metadata: Metadata = {
-  title: 'Call Agent — Outbound Voice Campaigns',
-  description: 'Multi-client outbound calling platform (Plivo, Hindi IVR).',
+  title: 'IVRFlow — Outbound IVR Campaigns',
+  description: 'Open-source outbound IVR campaign platform with Plivo/Twilio, DTMF capture, and WhatsApp/SMS automations.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -1,4 +1,4 @@
-# Product Requirements Document — Outbound Voice Campaign Platform (Plivo)
+# Product Requirements Document — IVRFlow (Outbound Voice Campaign Platform)
 
 **Owner:** Tarun Sharma
 **Status:** Draft v1.0

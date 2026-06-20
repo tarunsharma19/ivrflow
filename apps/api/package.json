@@ -1,7 +1,6 @@
 {
-  "name": "@call-agent/api",
+  "name": "@ivrflow/api",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "main": "dist/index.js",
   "scripts": {
@@ -19,7 +18,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1053.0",
-    "@call-agent/shared": "*",
+    "@ivrflow/shared": "*",
     "@prisma/client": "^5.20.0",
     "bcryptjs": "^2.4.3",
     "bullmq": "^5.12.0",
@@ -51,6 +50,9 @@
     "prisma": "^5.20.0",
     "tsx": "^4.19.0",
     "typescript": "^5.5.4",
-    "vitest": "^2.0.5"
+    "vitest": "^2.0.5",
+    "eslint": "^8.57.0",
+    "@typescript-eslint/eslint-plugin": "^7.18.0",
+    "@typescript-eslint/parser": "^7.18.0"
   }
 }
